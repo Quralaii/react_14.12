@@ -1,0 +1,55 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+}
+
+main {
+  max-width: 480px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+
+button {
+  font: inherit;
+  min-width: 36px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter button[aria-pressed='true'] {
+  font-weight: 700;
+  outline: 2px solid currentColor;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #8884;
+}
+
+.name {
+  flex: 1;
+}
+
+.stock {
+  min-width: 4ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
