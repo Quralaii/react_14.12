@@ -5,8 +5,6 @@ import { products } from './products'
 
 const LOW_STOCK = 3
 
-const total =products.reduce((sum, product) => sum + product.startStock, 0)
-
 export default function App() {
   const [category, setCategory] = useState<FilterValue>('Все')
   const [stocks, setStocks] = useState<Record<number, number>>(() =>
@@ -16,6 +14,7 @@ export default function App() {
   const changeStock = (id: number, delta: number) =>
     setStocks((prev) => ({ ...prev, [id]: prev[id] + delta }))
 
+  const total = Object.values(stocks).reduce((sum, n) => sum + n, 0)
   const lowStockCount = products.filter((p) => stocks[p.id] < LOW_STOCK).length
 
   const visible =
