@@ -7,17 +7,49 @@ const LOW_STOCK = 3
 
 export default function App() {
   const [category, setCategory] = useState<FilterValue>('Все')
-  const [stocks, setStocks] = useState<Record<number, number>>(() =>
-    Object.fromEntries(products.map((p) => [p.id, p.startStock])),
-  )
+  const [stocks, setStocks] = useState<Record<number, number> | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
-  const changeStock = (id: number, delta: number) =>
-    setStocks((prev) => ({ ...prev, [id]: prev[id] + delta }))
-
-  const total = Object.values(stocks).reduce((sum, n) => sum + n, 0)
+  // При открытии страницы берём остатки с сервера
   useEffect(() => {
-    document.title = `Всего товаров: ${total}`
+    fetch('/api/stock')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json() as Promise<Record<number, number>>
+      })
+      .then(setStocks)
+      .catch((e) => setError(`Не удалось загрузить остатки: ${e.message}`))
+  }, [])
+
+  // Страница сама считает новое число и отправляет его на сервер
+  const changeStock = (id: number, delta: number) => {
+    if (!stocks) return
+    const qty = stocks[id] + delta
+    setStocks({ ...stocks, [id]: qty })
+    fetch(`/api/stock/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ qty }),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        setError(null)
+      })
+      .catch((e) => setError(`Не удалось сохранить остаток: ${e.message}`))
+  }
+
+  const total = stocks ? Object.values(stocks).reduce((sum, n) => sum + n, 0) : null
+  useEffect(() => {
+    if (total !== null) document.title = `Всего товаров: ${total}`
   }, [total])
+
+  if (!stocks) {
+    return (
+      <main>
+        <p>{error ?? 'Загрузка…'}</p>
+      </main>
+    )
+  }
 
   const lowStockCount = products.filter((p) => stocks[p.id] < LOW_STOCK).length
 
@@ -29,6 +61,7 @@ export default function App() {
   return (
     <main>
       <h1>Всего на складе: {total}</h1>
+      {error && <p className="low">{error}</p>}
       <CategoryFilter value={category} onChange={setCategory} />
       <p className="low">Заканчивается: {lowStockCount}</p>
       <ul className="list">
