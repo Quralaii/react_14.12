@@ -21,13 +21,30 @@ export default {
       if (typeof qty !== 'number' || !Number.isInteger(qty) || qty < 0) {
         return json({ error: 'qty должно быть целым числом ≥ 0' }, 400)
       }
-      const result = await env.DB.prepare(
-        'UPDATE stock SET qty = ? WHERE product_id = ?',
-      )
-        .bind(qty, productId)
-        .run()
-      if (result.meta.changes === 0) return json({ error: 'товар не найден' }, 404)
+      // Остаток и запись в журнал меняются одним batch: либо оба, либо ничего.
+      // Изменение считает сама база по текущему остатку внутри batch, поэтому
+      // в журнал попадает то, что изменилось на самом деле (0 → записи нет).
+      const [, update] = await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO movements (product_id, delta, created_at)
+           SELECT product_id, ? - qty, strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+           FROM stock WHERE product_id = ? AND qty <> ?`,
+        ).bind(qty, productId, qty),
+        env.DB.prepare('UPDATE stock SET qty = ? WHERE product_id = ?').bind(qty, productId),
+      ])
+      if (update.meta.changes === 0) return json({ error: 'товар не найден' }, 404)
       return json({ product_id: productId, qty })
+    }
+
+    // GET /api/stock/:id/movements -> последние 10 движений
+    const journal = url.pathname.match(/^\/api\/stock\/(\d+)\/movements$/)
+    if (journal && request.method === 'GET') {
+      const { results } = await env.DB.prepare(
+        'SELECT delta, created_at FROM movements WHERE product_id = ? ORDER BY id DESC LIMIT 10',
+      )
+        .bind(Number(journal[1]))
+        .all<{ delta: number; created_at: string }>()
+      return json(results)
     }
 
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404)

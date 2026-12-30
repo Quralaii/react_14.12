@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import CategoryFilter, { type FilterValue } from './components/CategoryFilter'
+import ProductPage from './components/ProductPage'
 import ProductRow from './components/ProductRow'
 import { products } from './products'
 
@@ -9,6 +10,15 @@ export default function App() {
   const [category, setCategory] = useState<FilterValue>('Все')
   const [stocks, setStocks] = useState<Record<number, number> | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [journalVersion, setJournalVersion] = useState(0)
+
+  // Адрес вида #/product/3 открывает страницу товара
+  const [hash, setHash] = useState(window.location.hash)
+  useEffect(() => {
+    const onHashChange = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
 
   // При открытии страницы берём остатки с сервера
   useEffect(() => {
@@ -34,6 +44,7 @@ export default function App() {
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         setError(null)
+        setJournalVersion((v) => v + 1)
       })
       .catch((e) => setError(`Не удалось сохранить остаток: ${e.message}`))
   }
@@ -48,6 +59,30 @@ export default function App() {
       <main>
         <p>{error ?? 'Загрузка…'}</p>
       </main>
+    )
+  }
+
+  const openedId = hash.match(/^#\/product\/(\d+)$/)?.[1]
+  if (openedId) {
+    const product = products.find((p) => p.id === Number(openedId))
+    if (!product) {
+      return (
+        <main>
+          <p>
+            <a href="#/">← Все товары</a>
+          </p>
+          <p>Товар не найден.</p>
+        </main>
+      )
+    }
+    return (
+      <ProductPage
+        product={product}
+        stock={stocks[product.id]}
+        journalVersion={journalVersion}
+        saveError={error}
+        onChange={(delta) => changeStock(product.id, delta)}
+      />
     )
   }
 

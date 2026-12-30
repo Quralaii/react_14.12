@@ -4,12 +4,19 @@ interface ProductRowProps {
   product: Product
   stock: number
   onChange: (delta: number) => void
+  asLink?: boolean // название ведёт на страницу товара
 }
 
-export default function ProductRow({ product, stock, onChange }: ProductRowProps) {
+export default function ProductRow({ product, stock, onChange, asLink = true }: ProductRowProps) {
   return (
     <li className="row">
-      <span className="name">{product.name}</span>
+      {asLink ? (
+        <a className="name" href={`#/product/${product.id}`}>
+          {product.name}
+        </a>
+      ) : (
+        <span className="name">{product.name}</span>
+      )}
       <button
         type="button"
         aria-label={`Убавить: ${product.name}`}
