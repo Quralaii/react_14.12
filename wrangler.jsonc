@@ -11,9 +11,7 @@
     {
       "binding": "DB",
       "database_name": "react-14-12-db",
-      // Заглушка для локальной разработки. Перед деплоем: создать базу в Cloudflare
-      // и подставить её настоящий id.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "fc4be9f9-ad38-4f0c-8cdb-b40cb335e526",
       "migrations_dir": "migrations"
     }
   ]
