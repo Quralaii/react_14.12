@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import CategoryFilter, { type FilterValue } from './components/CategoryFilter'
 import ProductRow from './components/ProductRow'
 import { products } from './products'
@@ -15,6 +15,10 @@ export default function App() {
     setStocks((prev) => ({ ...prev, [id]: prev[id] + delta }))
 
   const total = Object.values(stocks).reduce((sum, n) => sum + n, 0)
+  useEffect(() => {
+    document.title = `Всего товаров: ${total}`
+  }, [total])
+
   const lowStockCount = products.filter((p) => stocks[p.id] < LOW_STOCK).length
 
   const visible =
